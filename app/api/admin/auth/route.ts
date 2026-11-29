@@ -4,23 +4,22 @@ import { Admin } from '@/models/Admin';
 import {
   ADMIN_COOKIE_NAME,
   getAdminSession,
-  hashAdminPassword,
   signAdminToken,
-  verifyAdminPassword,
 } from '@/lib/adminAuth';
+import {
+  generateFourDigitOtp,
+  isDevelopmentMode,
+  sendOtpEmail,
+} from '@/lib/mailer';
 
 export async function GET() {
   await connection();
   try {
     await connectToDatabase();
     const session = await getAdminSession();
-    const adminCount = await Admin.countDocuments();
 
     if (!session) {
-      return NextResponse.json(
-        { authenticated: false, needsSetup: adminCount === 0 },
-        { status: 401 }
-      );
+      return NextResponse.json({ authenticated: false }, { status: 401 });
     }
 
     const adminDoc = await Admin.findOne({ email: session.email, isActive: true })
@@ -28,15 +27,11 @@ export async function GET() {
       .lean();
 
     if (!adminDoc) {
-      return NextResponse.json(
-        { authenticated: false, needsSetup: adminCount === 0 },
-        { status: 401 }
-      );
+      return NextResponse.json({ authenticated: false }, { status: 401 });
     }
 
     return NextResponse.json({
       authenticated: true,
-      needsSetup: false,
       admin: {
         id: adminDoc._id.toString(),
         name: adminDoc.name,
@@ -54,53 +49,108 @@ export async function POST(request: Request) {
   try {
     await connectToDatabase();
     const body = await request.json();
-    const action = body.action || 'login';
+    const action = body.action || (body.otp ? 'verify_otp' : 'send_otp');
     const email = (body.email || '').trim().toLowerCase();
-    const password = body.password || '';
-    const name = (body.name || 'Tapri Admin').trim();
 
-    if (!email || !password) {
+    if (!email) {
       return NextResponse.json(
-        { success: false, error: 'Email aur password dono zaroori hain' },
+        { success: false, error: 'Admin email zaroori hai' },
         { status: 400 }
       );
     }
 
-    // First-time dynamic admin setup (only allowed when admins collection is empty)
-    if (action === 'setup') {
-      const existingCount = await Admin.countDocuments();
-      if (existingCount > 0) {
-        return NextResponse.json(
-          { success: false, error: 'Admin account pehle se maujood hai. Login karein.' },
-          { status: 403 }
-        );
-      }
+    const admin = await Admin.findOne({ email, isActive: true });
+    if (!admin) {
+      return NextResponse.json(
+        { success: false, error: 'Is email se koi authorized Admin account nahi hai.' },
+        { status: 401 }
+      );
+    }
 
-      if (password.length < 6) {
+    // Step 1: Send / Resend 4-digit OTP
+    if (action === 'send_otp') {
+      const isResend = Boolean(body.isResend);
+      const otpCode = generateFourDigitOtp();
+      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+      admin.otpCode = otpCode;
+      admin.otpExpiresAt = otpExpiresAt;
+      await admin.save();
+
+      await sendOtpEmail({
+        to: admin.email,
+        name: admin.name,
+        otp: otpCode,
+        isResend,
+      });
+
+      const isDev = isDevelopmentMode();
+      return NextResponse.json({
+        success: true,
+        message: isDev
+          ? isResend
+            ? 'Naya Admin OTP resend ho gaya hai (Dev Mode: 1234)!'
+            : 'Admin OTP ready hai (Dev Mode: 1234)!'
+          : isResend
+          ? 'Naya Admin OTP aapke email par resend kar diya gaya hai!'
+          : 'Admin OTP aapke email par bhej diya gaya hai!',
+      });
+    }
+
+    // Step 2: Verify 4-digit OTP & Login
+    if (action === 'verify_otp') {
+      const cleanOtp = String(body.otp || '').trim();
+      if (!cleanOtp || cleanOtp.length < 4) {
         return NextResponse.json(
-          { success: false, error: 'Password kam se kam 6 characters ka hona chahiye' },
+          { success: false, error: 'Kripya pura 4-digit OTP daalein' },
           { status: 400 }
         );
       }
 
-      const passwordHash = await hashAdminPassword(password);
-      const createdAdmin = await Admin.create({
-        name: name || 'Tapri Admin',
-        email,
-        passwordHash,
-        role: 'super_admin',
-        isActive: true,
-        lastLoginAt: new Date(),
-      });
+      if (isDevelopmentMode()) {
+        if (cleanOtp !== '1234') {
+          return NextResponse.json(
+            { success: false, error: 'Galat OTP! Dev Mode me sahi OTP 1234 daalein.' },
+            { status: 400 }
+          );
+        }
+      } else {
+        if (!admin.otpCode || !admin.otpExpiresAt) {
+          return NextResponse.json(
+            { success: false, error: 'Koi active OTP nahi mila. Kripya Resend OTP karein.' },
+            { status: 400 }
+          );
+        }
+        if (new Date() > new Date(admin.otpExpiresAt)) {
+          return NextResponse.json(
+            { success: false, error: 'OTP expire ho gaya hai! Kripya Resend OTP karein.' },
+            { status: 400 }
+          );
+        }
+        if (cleanOtp !== admin.otpCode) {
+          return NextResponse.json(
+            { success: false, error: 'Galat OTP! Kripya apna email check karke sahi OTP daalein.' },
+            { status: 400 }
+          );
+        }
+      }
 
-      const token = signAdminToken(createdAdmin.email, createdAdmin._id.toString());
+      await Admin.updateOne(
+        { _id: admin._id },
+        {
+          $set: { lastLoginAt: new Date() },
+          $unset: { otpCode: 1, otpExpiresAt: 1 },
+        }
+      );
+
+      const token = signAdminToken(admin.email, admin._id.toString());
       const response = NextResponse.json({
         success: true,
         admin: {
-          id: createdAdmin._id.toString(),
-          name: createdAdmin.name,
-          email: createdAdmin.email,
-          role: createdAdmin.role,
+          id: admin._id.toString(),
+          name: admin.name,
+          email: admin.email,
+          role: admin.role,
         },
       });
 
@@ -114,45 +164,10 @@ export async function POST(request: Request) {
       return response;
     }
 
-    // Standard DB-backed admin login
-    const admin = await Admin.findOne({ email, isActive: true });
-    if (!admin) {
-      return NextResponse.json(
-        { success: false, error: 'Galat admin email ya password hai' },
-        { status: 401 }
-      );
-    }
-
-    const isValid = await verifyAdminPassword(password, admin.passwordHash);
-    if (!isValid) {
-      return NextResponse.json(
-        { success: false, error: 'Galat admin email ya password hai' },
-        { status: 401 }
-      );
-    }
-
-    admin.lastLoginAt = new Date();
-    await admin.save();
-
-    const token = signAdminToken(admin.email, admin._id.toString());
-    const response = NextResponse.json({
-      success: true,
-      admin: {
-        id: admin._id.toString(),
-        name: admin.name,
-        email: admin.email,
-        role: admin.role,
-      },
-    });
-
-    response.cookies.set(ADMIN_COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60,
-    });
-
-    return response;
+    return NextResponse.json(
+      { success: false, error: 'Invalid auth action' },
+      { status: 400 }
+    );
   } catch (error: unknown) {
     const err = error as Error;
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

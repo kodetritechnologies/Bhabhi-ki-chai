@@ -7,7 +7,6 @@ import { ChaiEntry } from '@/models/ChaiEntry';
 import { Notification } from '@/models/Notification';
 import { AuditLog } from '@/models/AuditLog';
 import { Admin } from '@/models/Admin';
-import { hashAdminPassword } from './adminAuth';
 import { formatDateKey } from './rotationEngine';
 
 export async function seedInitialData(force = false) {
@@ -69,14 +68,12 @@ export async function seedInitialData(force = false) {
   const [rahul, amit, sandeep, vikas, pooja] = users;
 
   // Create Admin record in `admins` collection & User record for Default Groups
-  const adminEmail = 'admin@bhabhikichai.com';
+  const adminEmail = 'vijayrandhave77@gmail.com';
   const existingAdmin = await Admin.findOne({ email: adminEmail });
   if (!existingAdmin) {
-    const defaultAdminPasswordHash = await hashAdminPassword('admin123');
     await Admin.create({
       name: 'Tapri Admin',
       email: adminEmail,
-      passwordHash: defaultAdminPasswordHash,
       role: 'super_admin',
       isActive: true,
     });

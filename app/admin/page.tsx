@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -15,8 +15,8 @@ import {
   LuActivity as Activity,
   LuLogOut as LogOut,
   LuRefreshCw as RefreshCw,
-  LuEye as Eye,
-  LuEyeOff as EyeOff,
+  LuKeyRound as KeyIcon,
+  LuArrowRight as ArrowRight,
   LuArrowLeft as ArrowLeft,
   LuX as X,
   LuClock as Clock,
@@ -172,14 +172,20 @@ export default function AdminPanelPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [adminEmail, setAdminEmail] = useState('');
 
-  // Login / Setup state
-  const [needsSetup, setNeedsSetup] = useState(false);
-  const [nameInput, setNameInput] = useState('Tapri Admin');
+  // OTP Login state (No public registration)
   const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [loginStep, setLoginStep] = useState<'email' | 'otp'>('email');
+  const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [loginError, setLoginError] = useState('');
+  const [loginSuccess, setLoginSuccess] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
+
+  const otpInputRefs = [
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+    useRef<HTMLInputElement>(null),
+  ];
 
   // Dashboard state
   const [loadingData, setLoadingData] = useState(false);
@@ -225,13 +231,6 @@ export default function AdminPanelPage() {
       const res = await fetch('/api/admin/dashboard');
       if (res.status === 401) {
         setAuthenticated(false);
-        try {
-          const authRes = await fetch('/api/admin/auth');
-          const authJson = await authRes.json();
-          setNeedsSetup(Boolean(authJson.needsSetup));
-        } catch {
-          setNeedsSetup(false);
-        }
         return;
       }
       const json = await res.json();
@@ -256,30 +255,107 @@ export default function AdminPanelPage() {
     fetchAdminDashboard();
   }, [fetchAdminDashboard]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleOtpChange = (index: number, value: string) => {
+    const cleanChar = value.replace(/[^0-9]/g, '');
+    const nextOtp = [...otp];
+    if (cleanChar.length > 0) {
+      nextOtp[index] = cleanChar[cleanChar.length - 1];
+      setOtp(nextOtp);
+      setLoginError('');
+      if (index < 3) {
+        otpInputRefs[index + 1].current?.focus();
+      }
+    } else {
+      nextOtp[index] = '';
+      setOtp(nextOtp);
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+      otpInputRefs[index - 1].current?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
+    const pasted = e.clipboardData.getData('text').trim().replace(/[^0-9]/g, '');
+    if (pasted.length >= 4) {
+      setOtp(pasted.slice(0, 4).split(''));
+      otpInputRefs[3].current?.focus();
+    }
+  };
+
+  const requestAdminOtp = async (isResend = false) => {
     setLoginError('');
+    setLoginSuccess('');
+    if (!emailInput.trim()) {
+      setLoginError('Admin email enter karein.');
+      return;
+    }
     setLoginLoading(true);
     try {
       const res = await fetch('/api/admin/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          needsSetup
-            ? { action: 'setup', name: nameInput, email: emailInput, password: passwordInput }
-            : { email: emailInput, password: passwordInput }
-        ),
+        body: JSON.stringify({
+          action: 'send_otp',
+          email: emailInput.trim(),
+          isResend,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setLoginError(json.error || 'Invalid credentials');
+        setLoginError(json.error || 'OTP bhejne me error aayi');
         return;
       }
-      setNeedsSetup(false);
+      setLoginSuccess(json.message || 'OTP bhej diya gaya hai!');
+      setLoginStep('otp');
+      setOtp(['', '', '', '']);
+      setTimeout(() => otpInputRefs[0].current?.focus(), 100);
+    } catch {
+      setLoginError('Network error, please try again.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestAdminOtp(false);
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setLoginSuccess('');
+    const enteredOtp = otp.join('');
+    if (enteredOtp.length < 4) {
+      setLoginError('Kripya pura 4-digit OTP daalein!');
+      return;
+    }
+    setLoginLoading(true);
+    try {
+      const res = await fetch('/api/admin/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify_otp',
+          email: emailInput.trim(),
+          otp: enteredOtp,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setLoginError(json.error || 'Galat OTP!');
+        return;
+      }
       setAuthenticated(true);
-      setAdminEmail(json.admin?.email || emailInput);
+      setAdminEmail(json.admin?.email || emailInput.trim());
       setEmailInput('');
-      setPasswordInput('');
+      setLoginStep('email');
+      setOtp(['', '', '', '']);
+      setLoginSuccess('');
       await fetchAdminDashboard();
     } catch {
       setLoginError('Network error, please try again.');
@@ -293,7 +369,10 @@ export default function AdminPanelPage() {
     setAuthenticated(false);
     setAdminEmail('');
     setEmailInput('');
-    setPasswordInput('');
+    setLoginStep('email');
+    setOtp(['', '', '', '']);
+    setLoginError('');
+    setLoginSuccess('');
   };
 
   const handleCreateDefaultGroup = async (e: React.FormEvent) => {
@@ -394,86 +473,114 @@ export default function AdminPanelPage() {
               BhabhiKiChai Control Center
             </span>
             <h1 className="font-kalam text-3xl font-bold text-[#3B1B0D]">
-              {needsSetup ? 'Create Admin Account' : 'Admin Tapri Login'}
+              Admin Tapri Login
             </h1>
             <p className="text-xs text-[#734A29] mt-1">
-              {needsSetup
-                ? 'Database me pehla admin account banayein (admins collection)'
-                : 'Default groups, customers, notifications & activities manage karein'}
+              Authorized admin email se OTP verify karke login karein
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            {loginError && (
-              <div className="p-2.5 rounded-xl bg-[#FCE4E4] border border-[#F5C2C2] text-xs font-bold text-[#9E2A2B] text-center">
-                {loginError}
-              </div>
-            )}
+          {loginError && (
+            <div className="mb-4 p-2.5 rounded-xl bg-[#FCE4E4] border border-[#F5C2C2] text-xs font-bold text-[#9E2A2B] text-center">
+              {loginError}
+            </div>
+          )}
+          {loginSuccess && (
+            <div className="mb-4 p-2.5 rounded-xl bg-[#E2F6EB] border border-[#B7E4CA] text-xs font-bold text-[#146C3B] text-center">
+              {loginSuccess}
+            </div>
+          )}
 
-            {needsSetup && (
+          {loginStep === 'email' ? (
+            <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#4A2412] mb-1">Admin Name</label>
+                <label className="block text-xs font-bold text-[#4A2412] mb-1">Admin Email</label>
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Tapri Admin"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="Enter authorized admin email"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DFC08E] text-sm text-[#1C1006] focus:outline-none focus:ring-2 focus:ring-[#F4B52E]"
                 />
               </div>
-            )}
 
-            <div>
-              <label className="block text-xs font-bold text-[#4A2412] mb-1">Admin Email</label>
-              <input
-                type="email"
-                required
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="admin@bhabhikichai.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DFC08E] text-sm text-[#1C1006] focus:outline-none focus:ring-2 focus:ring-[#F4B52E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#4A2412] mb-1">Password</label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter admin password"
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white border border-[#DFC08E] text-sm text-[#1C1006] focus:outline-none focus:ring-2 focus:ring-[#F4B52E]"
-                />
+              <button
+                type="submit"
+                disabled={loginLoading}
+                className="w-full py-2.5 rounded-xl bg-[#3B1B0D] hover:bg-[#522915] text-[#FFF4DF] font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-4 h-4 text-[#F4B52E]" />
+                <span>{loginLoading ? 'Sending OTP...' : 'Get 4-Digit OTP'}</span>
+                {!loginLoading && <ArrowRight className="w-4 h-4" />}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div className="text-center">
+                <p className="text-xs text-[#734A29]">
+                  OTP bheja gaya hai: <strong className="text-[#3B1B0D]">{emailInput}</strong>
+                </p>
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#734A29] hover:text-[#3B1B0D] cursor-pointer"
+                  onClick={() => {
+                    setLoginStep('email');
+                    setOtp(['', '', '', '']);
+                    setLoginError('');
+                    setLoginSuccess('');
+                  }}
+                  className="text-[11px] font-bold text-[#8C4610] underline cursor-pointer mt-0.5"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Change Email
                 </button>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loginLoading}
-              className="w-full py-2.5 rounded-xl bg-[#3B1B0D] hover:bg-[#522915] text-[#FFF4DF] font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#F4B52E]" />
-              <span>
-                {loginLoading
-                  ? needsSetup
-                    ? 'Creating Admin...'
-                    : 'Logging in...'
-                  : needsSetup
-                  ? 'Create Admin & Login'
-                  : 'Login to Admin Panel'}
-              </span>
-            </button>
-          </form>
+              <div>
+                <label className="block text-center text-xs font-bold text-[#4A2412] mb-2.5">
+                  Enter 4-Digit Admin OTP
+                </label>
+                <div className="flex items-center justify-center gap-3" onPaste={handleOtpPaste}>
+                  {[0, 1, 2, 3].map((idx) => (
+                    <input
+                      key={idx}
+                      ref={otpInputRefs[idx]}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={otp[idx]}
+                      onChange={(e) => handleOtpChange(idx, e.target.value)}
+                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                      className={`w-12 h-14 text-center text-2xl font-black rounded-2xl border-2 transition-all outline-none shadow-sm ${
+                        otp[idx]
+                          ? 'border-[#8C4610] bg-[#FFF5E6] text-[#3B1B0D] ring-2 ring-[#8C4610]/30'
+                          : 'border-[#DFC08E] bg-white text-[#1C1006] focus:border-[#8C4610]'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loginLoading || otp.join('').length < 4}
+                className="w-full py-2.5 rounded-xl bg-[#3B1B0D] hover:bg-[#522915] text-[#FFF4DF] font-bold text-sm shadow-md transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <KeyIcon className="w-4 h-4 text-[#F4B52E]" />
+                <span>{loginLoading ? 'Verifying...' : 'Verify OTP & Login'}</span>
+              </button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  disabled={loginLoading}
+                  onClick={() => requestAdminOtp(true)}
+                  className="text-xs font-semibold text-[#734A29] hover:text-[#3B1B0D] cursor-pointer disabled:opacity-50"
+                >
+                  OTP nahi mila? <span className="underline font-bold text-[#8C4610]">Resend OTP</span>
+                </button>
+              </div>
+            </form>
+          )}
 
           <div className="mt-5 pt-4 border-t border-[#E8D5B5] text-center">
             <Link
