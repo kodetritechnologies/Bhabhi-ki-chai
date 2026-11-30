@@ -7,7 +7,7 @@ import { DutyAssignment } from '@/models/DutyAssignment';
 import { ChaiEntry } from '@/models/ChaiEntry';
 import { AuditLog } from '@/models/AuditLog';
 import { Notification } from '@/models/Notification';
-import { generateScheduleForGroup, formatDateKey } from '@/lib/rotationEngine';
+import { generateScheduleForGroup, formatDateKeyIST } from '@/lib/rotationEngine';
 
 const BANNER_PRESETS = [
   '/images/golden-hour-tapri.jpg',
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
 
     const groups = await ChaiGroup.find({ _id: { $in: groupIds }, status: 'active' }).lean();
 
-    const todayStr = formatDateKey(new Date());
+    const todayStr = formatDateKeyIST();
 
     // Enrich groups with memberCount, user's role, and nextDuty
     const enrichedGroups = await Promise.all(

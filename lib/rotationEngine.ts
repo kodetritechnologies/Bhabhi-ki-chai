@@ -3,8 +3,10 @@ import { GroupMember, IGroupMember } from '@/models/GroupMember';
 import { ChaiGroup } from '@/models/ChaiGroup';
 import mongoose from 'mongoose';
 
+const IST_TIMEZONE = 'Asia/Kolkata';
+
 /**
- * Format a Date object to YYYY-MM-DD
+ * Format a Date object to YYYY-MM-DD using its local calendar fields
  */
 export function formatDateKey(date: Date): string {
   const y = date.getFullYear();
@@ -14,11 +16,34 @@ export function formatDateKey(date: Date): string {
 }
 
 /**
- * Parses YYYY-MM-DD string into local midnight Date
+ * Format a Date (default: now) to YYYY-MM-DD in IST (Asia/Kolkata)
+ */
+export function formatDateKeyIST(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IST_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Parses YYYY-MM-DD string into local midday Date
  */
 export function parseDateKey(key: string): Date {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d, 12, 0, 0); // midday avoids DST shift
+}
+
+/**
+ * Returns today's IST calendar date anchored at local midday for safe day arithmetic
+ */
+export function getISTTodayDate(): Date {
+  return parseDateKey(formatDateKeyIST(new Date()));
 }
 
 /**
@@ -54,7 +79,7 @@ export async function generateScheduleForGroup(
 
   let nextSequence = 0;
   let nextMemberIndex = 0;
-  let startDate = new Date();
+  let startDate = getISTTodayDate();
 
   if (latestAssignment) {
     nextSequence = latestAssignment.rotationSequence + 1;
@@ -72,7 +97,7 @@ export async function generateScheduleForGroup(
     }
   }
 
-  const todayStr = formatDateKey(new Date());
+  const todayStr = formatDateKeyIST();
   const startKey = formatDateKey(startDate);
   const existingDocs = await DutyAssignment.find({
     groupId: group._id,
@@ -140,7 +165,7 @@ export async function rebalanceUpcomingSchedule(
   groupId: string | mongoose.Types.ObjectId,
   daysAhead: number = 30
 ): Promise<IDutyAssignment[]> {
-  const todayStr = formatDateKey(new Date());
+  const todayStr = formatDateKeyIST();
   await DutyAssignment.deleteMany({
     groupId,
     dutyDate: { $gt: todayStr },

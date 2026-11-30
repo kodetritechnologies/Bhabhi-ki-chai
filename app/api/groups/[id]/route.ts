@@ -6,7 +6,7 @@ import { DutyAssignment } from '@/models/DutyAssignment';
 import { User } from '@/models/User';
 import { AuditLog } from '@/models/AuditLog';
 import { Notification } from '@/models/Notification';
-import { formatDateKey, rebalanceUpcomingSchedule } from '@/lib/rotationEngine';
+import { formatDateKeyIST, rebalanceUpcomingSchedule } from '@/lib/rotationEngine';
 
 const MEMBER_COLORS = ['#3B82F6', '#10B981', '#EC4899', '#F97316', '#8B5CF6', '#EAB308'];
 const DEFAULT_INVITE_CODES = ['CHAI-OFFICE-99', 'CHAI-DOST-77', 'CHAI-WKND-22'];
@@ -218,7 +218,7 @@ export async function PATCH(
 
     // 4. If a removed member had today's pending automatic duty, reassign it to first active member
     if (removedIds.length > 0) {
-      const todayStr = formatDateKey(new Date());
+      const todayStr = formatDateKeyIST();
       const firstActive = await GroupMember.findOne({
         groupId: group._id,
         status: 'active',

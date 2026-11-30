@@ -8,10 +8,10 @@ import { ChaiEntry } from '@/models/ChaiEntry';
 import { Notification } from '@/models/Notification';
 import { AuditLog } from '@/models/AuditLog';
 import { seedInitialData } from '@/lib/seedData';
-import { formatDateKey, generateScheduleForGroup } from '@/lib/rotationEngine';
+import { formatDateKey, generateScheduleForGroup, getISTTodayDate } from '@/lib/rotationEngine';
 
 function buildDemoDashboardData(requestedGroupId?: string | null) {
-  const now = new Date();
+  const now = getISTTodayDate();
   const todayStr = formatDateKey(now);
 
   const demoMembers = [
@@ -193,7 +193,7 @@ export async function GET(request: Request) {
     }
 
     // 3. Ensure future schedule exists (fast indexed check before running generator)
-    const now = new Date();
+    const now = getISTTodayDate();
     const todayStr = formatDateKey(now);
     const twentyDaysAhead = new Date(now);
     twentyDaysAhead.setDate(now.getDate() + 20);

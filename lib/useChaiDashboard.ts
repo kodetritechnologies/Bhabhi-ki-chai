@@ -121,7 +121,7 @@ export function useChaiDashboard() {
       if (groupId) params.append('groupId', groupId);
       if (userEmail) params.append('userEmail', userEmail);
       const query = params.toString() ? `?${params.toString()}` : '';
-      const res = await fetch(`/api/dashboard${query}`);
+      const res = await fetch(`/api/dashboard${query}`, { cache: 'no-store' });
       const json = await res.json();
       if (seq !== requestSeqRef.current) return;
       if (json.success) {
