@@ -141,6 +141,14 @@ export default function CustomerAuthModal({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
+        if (data.isExisting) {
+          setLoginEmail(regEmail.trim());
+          setMode('login');
+          setLoginStep('email');
+          setErrorMessage('');
+          setSuccessMessage('Account pehle se hai! Neeche "Get 4-Digit OTP" par click karke login karein.');
+          return;
+        }
         setErrorMessage(data.error || 'Registration failed.');
         return;
       }

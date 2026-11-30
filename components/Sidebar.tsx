@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import {
   LuHouse as Home,
   LuUsers as Users,
@@ -95,10 +96,12 @@ export default function Sidebar({
       <div className="relative w-full h-[340px] sm:h-[360px] shrink-0 mt-auto flex flex-col justify-end overflow-hidden">
         <div className="absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-[#361D0D] via-[#361D0D]/40 to-transparent z-10 pointer-events-none" />
 
-        <img
-          src="/images/Chai%20Pe%20Charcha%20at%20Golden%20Hour.png"
+        <Image
+          src="/images/Chai Pe Charcha at Golden Hour.png"
           alt="Chai Pe Charcha at Golden Hour"
-          className="absolute inset-0 w-full h-full object-cover object-[center_12%] pointer-events-none select-none"
+          fill
+          sizes="260px"
+          className="object-cover object-[center_12%] pointer-events-none select-none"
         />
 
         <div className="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-t from-black/85 via-black/45 to-transparent z-10 pointer-events-none" />

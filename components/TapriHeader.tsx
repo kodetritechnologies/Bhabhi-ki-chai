@@ -12,6 +12,7 @@ import {
   LuUser as UserIcon,
 } from 'react-icons/lu';
 import Image from 'next/image';
+import { formatTimeAgo } from '@/lib/formatTimeAgo';
 
 interface TapriHeaderProps {
   currentUser?: {
@@ -35,6 +36,7 @@ interface TapriHeaderProps {
     message: string;
     read: boolean;
     timeAgoText?: string;
+    createdAt?: string | Date;
   }>;
   unreadCount?: number;
   isLoggedIn?: boolean;
@@ -216,17 +218,20 @@ export default function TapriHeader({
             No new notifications
           </div>
         ) : (
-          notifications.slice(0, 4).map((n) => (
-            <div key={n._id} className="p-3 sm:p-3.5 text-xs hover:bg-[#FAF0E1] transition-colors">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-bold text-[#3B1B0D] leading-snug">{n.title}</p>
-                {n.timeAgoText && (
-                  <span className="text-[10px] text-[#8C6042] shrink-0">{n.timeAgoText}</span>
-                )}
+          notifications.slice(0, 4).map((n) => {
+            const timeLabel = formatTimeAgo(n.createdAt, n.timeAgoText);
+            return (
+              <div key={n._id} className="p-3 sm:p-3.5 text-xs hover:bg-[#FAF0E1] transition-colors">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold text-[#3B1B0D] leading-snug">{n.title}</p>
+                  {timeLabel && (
+                    <span className="text-[10px] text-[#8C6042] shrink-0">{timeLabel}</span>
+                  )}
+                </div>
+                <p className="text-gray-600 text-[11px] mt-1 leading-relaxed">{n.message}</p>
               </div>
-              <p className="text-gray-600 text-[11px] mt-1 leading-relaxed">{n.message}</p>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
       {notifications.length > 0 && onMarkNotificationsRead && (
@@ -263,7 +268,7 @@ export default function TapriHeader({
         {/* Master Tapri Counter Hero Banner Image (clipped image container) */}
         <div className="relative w-full aspect-[2172/724] min-h-[160px] sm:min-h-[220px] max-h-[380px] overflow-hidden bg-[#261207]">
           <img
-            src="/images/Bhabhi%20Ki%20Chai_%20Cozy%20Tea%20Stall%20Banner.png"
+            src="/images/Bhabhi%20Ki%20Chai_%20Cozy%20Tea%20Stall%20Banner.webp"
             alt="Bhabhi Ki Chai - Cozy Tea Stall Banner"
             className="w-full h-full object-cover object-center pointer-events-none select-none"
           />
@@ -404,7 +409,7 @@ export default function TapriHeader({
               title="Customer Registration / Login"
             >
               <UserIcon className="w-3.5 h-3.5 text-[#281308]" />
-              <span className="tracking-wide">Create Account</span>
+              <span className="tracking-wide">Login / Sign Up</span>
             </button>
           )}
         </div>

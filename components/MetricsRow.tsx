@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { HiUsers } from 'react-icons/hi2';
 import { LuCalendar } from 'react-icons/lu';
 import { FaMugHot } from 'react-icons/fa6';
@@ -140,9 +141,12 @@ export default function MetricsRow({
 
       {/* Prominent Sepia Cottage Beneath a Shaded Tree (Larger & Exactly Styled) */}
       <div className="hidden lg:flex items-end justify-center absolute -right-1 sm:-right-2 xl:right-0 -bottom-2 sm:-bottom-3 xl:-bottom-4 w-36 sm:w-44 xl:w-52 2xl:w-60 pointer-events-none select-none z-10">
-        <img
+        <Image
           src="/images/Sepia Cottage Beneath a Shaded Tree.png"
           alt="Sepia Cottage Beneath a Shaded Tree"
+          width={240}
+          height={145}
+          sizes="240px"
           className="w-full h-auto max-h-[105px] sm:max-h-[120px] xl:max-h-[135px] 2xl:max-h-[145px] object-contain opacity-95 drop-shadow-sm"
         />
       </div>

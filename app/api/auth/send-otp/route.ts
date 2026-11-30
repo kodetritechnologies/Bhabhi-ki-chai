@@ -37,12 +37,23 @@ export async function POST(request: Request) {
     user.otpExpiresAt = otpExpiresAt;
     await user.save();
 
-    await sendOtpEmail({
-      to: cleanEmail,
-      name: user.name,
-      otp: otpCode,
-      isResend: Boolean(isResend),
-    });
+    try {
+      await sendOtpEmail({
+        to: cleanEmail,
+        name: user.name,
+        otp: otpCode,
+        isResend: Boolean(isResend),
+      });
+    } catch (mailErr) {
+      console.error('Send OTP email failed:', mailErr);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'OTP email bhejne me dikkat aayi. Kripya thodi der baad dubara koshish karein.',
+        },
+        { status: 500 }
+      );
+    }
 
     const isDev = isDevelopmentMode();
     return NextResponse.json({

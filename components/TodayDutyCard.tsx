@@ -14,6 +14,7 @@ interface TodayDutyCardProps {
     avatar?: string;
     email?: string;
   };
+  paidByName?: string;
   groupName?: string;
   dutyDateStr?: string;
   status?: string;
@@ -56,6 +57,7 @@ function formatDisplayDate(dateInput?: string): string {
 
 export default function TodayDutyCard({
   assignedUser = { name: 'Rahul' },
+  paidByName,
   groupName = 'Office Chai Group',
   dutyDateStr = 'Monday, 24 Nov',
   status = 'pending',
@@ -68,6 +70,9 @@ export default function TodayDutyCard({
   const isCompleted = status === 'completed';
   const isSkipped = status === 'skipped';
   const userName = assignedUser?.name || 'Rahul';
+  const displayName = isCompleted && paidByName ? paidByName : userName;
+  const paidByDifferentPerson =
+    isCompleted && Boolean(paidByName && paidByName.toLowerCase() !== userName.toLowerCase());
   const displayDate = formatDisplayDate(dutyDateStr);
 
   return (
@@ -132,7 +137,7 @@ export default function TodayDutyCard({
             {/* Person Name with Cute Hand-Drawn Doodle Crown */}
             <div className="flex items-center gap-1.5">
               <h2 className="font-kalam text-[28px] xs:text-[32px] sm:text-[36px] lg:text-[40px] font-bold text-[#140B05] leading-none tracking-tight">
-                {userName}
+                {displayName}
               </h2>
               {/* Cute hand-drawn doodle crown in warm golden-orange outline */}
               <svg
@@ -160,25 +165,41 @@ export default function TodayDutyCard({
 
             {/* Handwritten Hindi Quote */}
             <div className="my-2 sm:my-2.5 font-kalam text-[#1A0E06] text-xs xs:text-[13px] sm:text-[14px] lg:text-[15px] font-bold leading-snug">
-              <p className="italic">Bhai, aaj aapki baari hai!</p>
-              <p className="italic flex items-center gap-1.5 mt-0.5">
-                <span>Chai ki tayari ready rakho</span>
-                {/* Hand-drawn doodle smiley face */}
-                <svg
-                  className="w-3.5 h-3.5 inline-block text-[#1A0E06] shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5" />
-                  <circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
-                  <circle cx="15" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
-                </svg>
-              </p>
+              {isCompleted ? (
+                paidByDifferentPerson ? (
+                  <>
+                    <p className="italic">{userName} ki jagah payment kiya!</p>
+                    <p className="italic mt-0.5">Aaj ki chai {displayName} ke naam ☕</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="italic">Aaj ki chai duty complete ho gayi!</p>
+                    <p className="italic mt-0.5">Shukriya {displayName} bhai ☕</p>
+                  </>
+                )
+              ) : (
+                <>
+                  <p className="italic">Bhai, aaj aapki baari hai!</p>
+                  <p className="italic flex items-center gap-1.5 mt-0.5">
+                    <span>Chai ki tayari ready rakho</span>
+                    {/* Hand-drawn doodle smiley face */}
+                    <svg
+                      className="w-3.5 h-3.5 inline-block text-[#1A0E06] shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M8 14s1.5 2.5 4 2.5 4-2.5 4-2.5" />
+                      <circle cx="9" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+                      <circle cx="15" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+                    </svg>
+                  </p>
+                </>
+              )}
             </div>
 
             {/* Stats: Total Members & Last Bill */}
@@ -245,8 +266,8 @@ export default function TodayDutyCard({
                 src="/images/Radiant Glass of Chai.png"
                 alt="Radiant Glass of Chai"
                 fill
+                sizes="(max-width: 640px) 144px, 192px"
                 className="object-contain object-bottom"
-                unoptimized
                 priority
               />
             </div>

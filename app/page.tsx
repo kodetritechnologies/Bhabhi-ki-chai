@@ -36,6 +36,7 @@ interface NotificationItem {
   message: string;
   read: boolean;
   timeAgoText?: string;
+  createdAt?: string | Date;
 }
 
 interface ActivityItem {
@@ -75,6 +76,14 @@ interface DashboardData {
       name: string;
       avatar?: string;
     };
+    paidByUser?: {
+      _id: string;
+      name: string;
+      avatar?: string;
+      email?: string;
+    } | null;
+    guestPayerName?: string;
+    paidAmount?: number;
   };
   lastBillAmount?: number;
   stats?: {
@@ -476,6 +485,11 @@ export default function ChaiManagerDashboard() {
               <div id="today-duty-section" className="xl:col-span-5 flex flex-col h-full">
                 <TodayDutyCard
                   assignedUser={todayDuty?.assignedUserId || currentUser}
+                  paidByName={
+                    todayDuty?.guestPayerName
+                      ? `${todayDuty.guestPayerName} (Guest)`
+                      : todayDuty?.paidByUser?.name
+                  }
                   isUserDuty={loggedInUser ? todayDuty?.assignedUserId?._id === loggedInUser._id || todayDuty?.assignedUserId?.name === loggedInUser.name : false}
                   groupName={currentGroup?.name || 'Office Chai Group'}
                   dutyDateStr={todayDuty?.dutyDate ? `${todayDuty.dutyDate}` : 'Monday, 24 Nov'}

@@ -7,6 +7,7 @@ import {
   LuUserPlus as UserPlus,
 } from 'react-icons/lu';
 import PushAlertsButton from '@/components/PushAlertsButton';
+import { formatTimeAgo } from '@/lib/formatTimeAgo';
 
 interface ActivityItem {
   _id: string;
@@ -21,6 +22,7 @@ interface NotificationItem {
   message: string;
   read: boolean;
   timeAgoText?: string;
+  createdAt?: string | Date;
 }
 
 function formatActionTitle(action: string): string {
@@ -182,7 +184,7 @@ export function NotificationsCard({
                   <p className="font-bold text-[#FFF4DF] leading-tight truncate">{n.title}</p>
                   <p className="text-[11px] text-[#D8BBA2] mt-0.5 truncate">{n.message}</p>
                   <span className="text-[9px] text-[#A68770] mt-1 inline-block">
-                    {n.timeAgoText || 'recently'}
+                    {formatTimeAgo(n.createdAt, n.timeAgoText || 'recently')}
                   </span>
                 </div>
               </div>

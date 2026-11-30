@@ -41,6 +41,14 @@ export interface DashboardData {
       name: string;
       avatar?: string;
     };
+    paidByUser?: {
+      _id: string;
+      name: string;
+      avatar?: string;
+      email?: string;
+    } | null;
+    guestPayerName?: string;
+    paidAmount?: number;
   };
   lastBillAmount?: number;
   stats?: {

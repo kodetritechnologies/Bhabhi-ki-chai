@@ -192,11 +192,28 @@ export async function GET(request: Request) {
       });
     }
 
-    // 3. Ensure future schedule exists, then fetch all group data in parallel
-    await generateScheduleForGroup(currentGroup._id, 30);
-
-    const todayStr = formatDateKey(new Date());
+    // 3. Ensure future schedule exists (fast indexed check before running generator)
     const now = new Date();
+    const todayStr = formatDateKey(now);
+    const twentyDaysAhead = new Date(now);
+    twentyDaysAhead.setDate(now.getDate() + 20);
+    const twentyDaysAheadKey = formatDateKey(twentyDaysAhead);
+
+    const hasFutureSchedule = await DutyAssignment.exists({
+      groupId: currentGroup._id,
+      dutyDate: { $gte: twentyDaysAheadKey },
+    });
+    if (!hasFutureSchedule) {
+      await generateScheduleForGroup(currentGroup._id, 30);
+    }
+
+    const calStart = new Date(now);
+    calStart.setDate(now.getDate() - 45);
+    const calEnd = new Date(now);
+    calEnd.setDate(now.getDate() + 45);
+    const calStartKey = formatDateKey(calStart);
+    const calEndKey = formatDateKey(calEnd);
+
     const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const startOfMonth = `${yearMonth}-01`;
     const endOfMonth = `${yearMonth}-31`;
@@ -210,6 +227,9 @@ export async function GET(request: Request) {
       calendarDuties,
       recentActivity,
       notifications,
+      groupEntries,
+      groupMemberCounts,
+      nextDutiesByGroup,
     ] = await Promise.all([
       GroupMember.find({ groupId: currentGroup._id, status: 'active' })
         .populate('userId', 'name avatar email')
@@ -223,17 +243,23 @@ export async function GET(request: Request) {
         .lean(),
       ChaiEntry.findOne({ groupId: currentGroup._id })
         .sort({ dutyDate: -1 })
+        .select('amount')
         .lean(),
       DutyAssignment.find({
         groupId: currentGroup._id,
         dutyDate: { $gte: startOfMonth, $lte: endOfMonth },
-      }).lean(),
+      })
+        .select('dutyDate status')
+        .lean(),
       ChaiEntry.find({
         groupId: currentGroup._id,
         dutyDate: { $gte: startOfMonth, $lte: endOfMonth },
-      }).lean(),
+      })
+        .select('amount')
+        .lean(),
       DutyAssignment.find({
         groupId: currentGroup._id,
+        dutyDate: { $gte: calStartKey, $lte: calEndKey },
       })
         .populate('assignedUserId', 'name avatar email')
         .sort({ dutyDate: 1 })
@@ -246,6 +272,44 @@ export async function GET(request: Request) {
         .sort({ createdAt: -1 })
         .limit(20)
         .lean(),
+      ChaiEntry.find({
+        groupId: currentGroup._id,
+        dutyDate: { $gte: calStartKey, $lte: calEndKey },
+      })
+        .select('dutyAssignmentId paidByUserId guestPayerName amount')
+        .populate('paidByUserId', 'name avatar email')
+        .lean(),
+      GroupMember.aggregate([
+        { $match: { groupId: { $in: groupIds }, status: 'active' } },
+        { $group: { _id: '$groupId', count: { $sum: 1 } } },
+      ]),
+      DutyAssignment.aggregate([
+        { $match: { groupId: { $in: groupIds }, dutyDate: { $gte: todayStr } } },
+        { $sort: { dutyDate: 1 } },
+        {
+          $group: {
+            _id: '$groupId',
+            dutyDate: { $first: '$dutyDate' },
+            assignedUserId: { $first: '$assignedUserId' },
+          },
+        },
+        {
+          $lookup: {
+            from: 'users',
+            localField: 'assignedUserId',
+            foreignField: '_id',
+            as: 'user',
+          },
+        },
+        { $unwind: { path: '$user', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 1,
+            dutyDate: 1,
+            assignedUserId: { _id: '$user._id', name: '$user.name' },
+          },
+        },
+      ]),
     ]);
 
     let todayDuty = todayDutyExact;
@@ -258,6 +322,26 @@ export async function GET(request: Request) {
         .populate('assignedUserId', 'name avatar email')
         .lean();
     }
+
+    let todayEntry = null;
+    if (todayDuty && todayDuty.status === 'completed') {
+      todayEntry =
+        groupEntries.find(
+          (entry) => entry.dutyAssignmentId?.toString() === todayDuty._id.toString()
+        ) ||
+        (await ChaiEntry.findOne({ dutyAssignmentId: todayDuty._id })
+          .populate('paidByUserId', 'name avatar email')
+          .lean());
+    }
+
+    const enrichedTodayDuty = todayDuty
+      ? {
+          ...todayDuty,
+          paidByUser: todayEntry?.paidByUserId || null,
+          guestPayerName: todayEntry?.guestPayerName || '',
+          paidAmount: todayEntry?.amount,
+        }
+      : null;
 
     const completedThisMonth = dutiesThisMonth.filter((d) => d.status === 'completed').length;
     const eligibleDuties = dutiesThisMonth.filter(
@@ -278,11 +362,27 @@ export async function GET(request: Request) {
       }
     });
 
+    const payerByDutyId: Record<string, string> = {};
+    groupEntries.forEach((entry) => {
+      const dId = entry.dutyAssignmentId?.toString();
+      if (!dId) return;
+      if (entry.guestPayerName) {
+        payerByDutyId[dId] = `${entry.guestPayerName} (Guest)`;
+      } else {
+        const payer = entry.paidByUserId as unknown as { name?: string } | null;
+        if (payer?.name) {
+          payerByDutyId[dId] = payer.name;
+        }
+      }
+    });
+
     const enrichedCalendarDuties = calendarDuties.map((duty) => {
       const assignedId = (duty.assignedUserId as unknown as { _id: string })?._id?.toString() || '';
+      const dutyIdStr = duty._id?.toString() || '';
       return {
         ...duty,
         memberColor: memberColorMap[assignedId] || '#F59E0B',
+        paidByName: duty.status === 'completed' ? payerByDutyId[dutyIdStr] || '' : '',
       };
     });
 
@@ -291,43 +391,54 @@ export async function GET(request: Request) {
       .filter((d) => d.dutyDate >= todayStr && d.dutyDate !== todayDuty?.dutyDate)
       .slice(0, 5);
 
-    // 10. Groups card data enriched with member count and next duty
-    const enrichedGroups = await Promise.all(
-      allGroups.map(async (grp) => {
-        const memCount = await GroupMember.countDocuments({ groupId: grp._id, status: 'active' });
-        const userMem = memberships.find((m) => m.groupId.toString() === grp._id.toString());
-        const nextDuty = await DutyAssignment.findOne({
-          groupId: grp._id,
-          dutyDate: { $gte: todayStr },
-        })
-          .sort({ dutyDate: 1 })
-          .populate('assignedUserId', 'name')
-          .lean();
+    // 10. Groups card data enriched with pre-aggregated member count and next duty (zero N+1 queries)
+    const memberCountMap = new Map<string, number>();
+    groupMemberCounts.forEach((row: { _id: { toString(): string }; count: number }) => {
+      memberCountMap.set(row._id.toString(), row.count);
+    });
 
-        const isDefaultGroup =
-          !!grp.isDefault || DEFAULT_INVITE_CODES.includes(grp.inviteCode || '');
-        const canDelete =
-          !isDefaultGroup && grp.createdBy?.toString() === currentUser._id.toString();
-
-        return {
-          ...grp,
-          role: userMem?.role || 'member',
-          isDefault: isDefaultGroup,
-          canDelete,
-          memberCount: memCount,
-          workingDaysCount: grp.workingDays ? grp.workingDays.length : 6,
-          nextDuty: nextDuty
-            ? {
-                date: nextDuty.dutyDate,
-                assignedTo: (nextDuty.assignedUserId as unknown as { name: string })?.name || 'Pending',
-                isUser:
-                  (nextDuty.assignedUserId as unknown as { _id: string })?._id?.toString() ===
-                  currentUser._id.toString(),
-              }
-            : null,
-        };
-      })
+    const nextDutyMap = new Map<
+      string,
+      { dutyDate: string; assignedUserId?: { _id?: { toString(): string }; name?: string } }
+    >();
+    nextDutiesByGroup.forEach(
+      (row: {
+        _id: { toString(): string };
+        dutyDate: string;
+        assignedUserId?: { _id?: { toString(): string }; name?: string };
+      }) => {
+        nextDutyMap.set(row._id.toString(), row);
+      }
     );
+
+    const enrichedGroups = allGroups.map((grp) => {
+      const grpIdStr = grp._id.toString();
+      const memCount = memberCountMap.get(grpIdStr) || 0;
+      const userMem = memberships.find((m) => m.groupId.toString() === grpIdStr);
+      const nextDuty = nextDutyMap.get(grpIdStr);
+
+      const isDefaultGroup =
+        !!grp.isDefault || DEFAULT_INVITE_CODES.includes(grp.inviteCode || '');
+      const canDelete =
+        !isDefaultGroup && grp.createdBy?.toString() === currentUser._id.toString();
+
+      return {
+        ...grp,
+        role: userMem?.role || 'member',
+        isDefault: isDefaultGroup,
+        canDelete,
+        memberCount: memCount,
+        workingDaysCount: grp.workingDays ? grp.workingDays.length : 6,
+        nextDuty: nextDuty
+          ? {
+              date: nextDuty.dutyDate,
+              assignedTo: nextDuty.assignedUserId?.name || 'Pending',
+              isUser:
+                nextDuty.assignedUserId?._id?.toString() === currentUser._id.toString(),
+            }
+          : null,
+      };
+    });
 
     const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
@@ -336,7 +447,7 @@ export async function GET(request: Request) {
       currentUser,
       currentGroup,
       members: groupMembers,
-      todayDuty,
+      todayDuty: enrichedTodayDuty,
       lastBillAmount: lastEntry ? lastEntry.amount : 0,
       stats: {
         myGroupsCount,

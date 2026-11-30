@@ -13,6 +13,7 @@ export interface CalendarDuty {
   };
   status?: string;
   memberColor?: string;
+  paidByName?: string;
 }
 
 export interface Member {
@@ -125,12 +126,14 @@ export default function ChaiCalendar({
       // Read directly from DB duties
       const duty = dutyByDate[dateKey];
       let assignedName = '';
+      let paidByName = '';
       let dotColor: string | null = null;
       let status = '';
 
       if (duty) {
         assignedName = duty.assignedUserId?.name || 'Assigned';
         status = duty.status || 'upcoming';
+        paidByName = status === 'completed' ? duty.paidByName || '' : '';
         dotColor =
           duty.memberColor ||
           memberColorMap[assignedName.toLowerCase()] ||
@@ -146,6 +149,7 @@ export default function ChaiCalendar({
         isWeekend,
         isSunday,
         assignedName,
+        paidByName,
         dotColor,
         status,
       });
@@ -163,6 +167,7 @@ export default function ChaiCalendar({
     const dateObj = parseLocalDate(selectedDateKey);
     const duty = dutyByDate[selectedDateKey];
     const assignedName = duty?.assignedUserId?.name || '';
+    const paidByName = duty?.status === 'completed' ? duty?.paidByName || '' : '';
     const dotColor = assignedName
       ? duty?.memberColor ||
         memberColorMap[assignedName.toLowerCase()] ||
@@ -181,6 +186,7 @@ export default function ChaiCalendar({
       isToday: selectedDateKey === todayKey,
       formattedDate,
       assignedName,
+      paidByName,
       dotColor,
       status: duty?.status || '',
     };
@@ -342,6 +348,12 @@ export default function ChaiCalendar({
                 {calendarGrid.map((item, idx) => {
                   const isDaySelected = selectedDateKey === item.dateKey;
                   const isCompleted = item.status === 'completed';
+                  const hoverName =
+                    isCompleted &&
+                    item.paidByName &&
+                    item.paidByName.toLowerCase() !== item.assignedName.toLowerCase()
+                      ? `${item.paidByName} (for ${item.assignedName})`
+                      : item.assignedName;
 
                   return (
                     <button
@@ -350,12 +362,12 @@ export default function ChaiCalendar({
                       onClick={() => setSelectedDateKey(item.dateKey)}
                       className="group flex flex-col items-center justify-center min-h-[42px] cursor-pointer transition-all duration-150"
                       title={
-                        item.assignedName
+                        hoverName
                           ? `${item.date.toLocaleDateString('en-US', {
                               weekday: 'short',
                               month: 'short',
                               day: 'numeric',
-                            })}: ${item.assignedName}${isCompleted ? ' (Completed)' : ''}`
+                            })}: ${hoverName}${isCompleted ? ' (Completed)' : ''}`
                           : `${item.date.toLocaleDateString('en-US', {
                               weekday: 'short',
                               month: 'short',
@@ -429,7 +441,11 @@ export default function ChaiCalendar({
                   <span className="text-[#B8A28A] text-xs shrink-0">•</span>
                   {selectedDayDetails.assignedName ? (
                     <span className="font-kalam text-sm sm:text-[15px] font-bold text-[#1C1006] truncate leading-none">
-                      {selectedDayDetails.assignedName}
+                      {selectedDayDetails.paidByName &&
+                      selectedDayDetails.paidByName.toLowerCase() !==
+                        selectedDayDetails.assignedName.toLowerCase()
+                        ? `${selectedDayDetails.paidByName} (for ${selectedDayDetails.assignedName})`
+                        : selectedDayDetails.assignedName}
                     </span>
                   ) : (
                     <span className="font-kalam text-xs sm:text-sm font-semibold text-[#8A735E] truncate leading-none">
