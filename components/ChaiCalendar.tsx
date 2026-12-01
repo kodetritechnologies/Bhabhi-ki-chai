@@ -181,6 +181,11 @@ export default function ChaiCalendar({
       month: 'short',
     });
 
+    const normalizedStatus =
+      duty?.status === 'upcoming' && selectedDateKey === todayKey
+        ? 'pending'
+        : duty?.status || '';
+
     return {
       dateKey: selectedDateKey,
       isToday: selectedDateKey === todayKey,
@@ -188,7 +193,7 @@ export default function ChaiCalendar({
       assignedName,
       paidByName,
       dotColor,
-      status: duty?.status || '',
+      status: normalizedStatus,
     };
   }, [selectedDateKey, dutyByDate, memberColorMap, todayKey]);
 

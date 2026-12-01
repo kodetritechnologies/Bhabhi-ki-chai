@@ -337,6 +337,10 @@ export async function GET(request: Request) {
     const enrichedTodayDuty = todayDuty
       ? {
           ...todayDuty,
+          status:
+            todayDuty.dutyDate === todayStr && todayDuty.status === 'upcoming'
+              ? 'pending'
+              : todayDuty.status,
           paidByUser: todayEntry?.paidByUserId || null,
           guestPayerName: todayEntry?.guestPayerName || '',
           paidAmount: todayEntry?.amount,
@@ -379,10 +383,13 @@ export async function GET(request: Request) {
     const enrichedCalendarDuties = calendarDuties.map((duty) => {
       const assignedId = (duty.assignedUserId as unknown as { _id: string })?._id?.toString() || '';
       const dutyIdStr = duty._id?.toString() || '';
+      const status =
+        duty.dutyDate === todayStr && duty.status === 'upcoming' ? 'pending' : duty.status;
       return {
         ...duty,
+        status,
         memberColor: memberColorMap[assignedId] || '#F59E0B',
-        paidByName: duty.status === 'completed' ? payerByDutyId[dutyIdStr] || '' : '',
+        paidByName: status === 'completed' ? payerByDutyId[dutyIdStr] || '' : '',
       };
     });
 
