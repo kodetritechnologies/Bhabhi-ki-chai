@@ -72,7 +72,7 @@ export default function CompleteDutyModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           dutyId: duty._id,
-          amount: Number(amount) || 100,
+          amount: Number.isFinite(Number(amount)) && Number(amount) >= 0 ? Number(amount) : 100,
           paidByUserId: isGuestSelected ? undefined : paidByUserId || duty.assignedUserId?._id,
           guestPayerName: isGuestSelected ? guestPayerName.trim() : '',
           shiftTurnOnGuest: isGuestSelected ? shiftTurnOnGuest : false,

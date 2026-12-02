@@ -95,7 +95,7 @@ function buildDemoDashboardData(requestedGroupId?: string | null) {
     stats: {
       myGroupsCount: demoGroups.length,
       chaiDaysThisMonth: 12,
-      totalExpenses: 800,
+      totalExpenses: 960,
       groupActiveRate: '100%',
     },
     calendarDuties,
@@ -223,7 +223,7 @@ export async function GET(request: Request) {
       todayDutyExact,
       lastEntry,
       dutiesThisMonth,
-      entriesThisMonth,
+      totalExpenseAgg,
       calendarDuties,
       recentActivity,
       notifications,
@@ -251,12 +251,10 @@ export async function GET(request: Request) {
       })
         .select('dutyDate status')
         .lean(),
-      ChaiEntry.find({
-        groupId: currentGroup._id,
-        dutyDate: { $gte: startOfMonth, $lte: endOfMonth },
-      })
-        .select('amount')
-        .lean(),
+      ChaiEntry.aggregate([
+        { $match: { groupId: currentGroup._id } },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
       DutyAssignment.find({
         groupId: currentGroup._id,
         dutyDate: { $gte: calStartKey, $lte: calEndKey },
@@ -356,7 +354,7 @@ export async function GET(request: Request) {
         ? Math.round((completedThisMonth / eligibleDuties.length) * 100)
         : 0;
 
-    const totalExpenseAmount = entriesThisMonth.reduce((acc, curr) => acc + (curr.amount || 0), 0);
+    const totalExpenseAmount = totalExpenseAgg[0]?.total || 0;
 
     // Map member colors to duties
     const memberColorMap: Record<string, string> = {};

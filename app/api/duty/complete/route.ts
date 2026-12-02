@@ -36,7 +36,8 @@ export async function POST(request: Request) {
     const isGuestPayment = Boolean(cleanGuestName);
 
     const currentUser = await User.findOne({ email: 'rahul@example.com' });
-    const billAmount = Number(amount) || 100;
+    const parsedAmount = Number(amount);
+    const billAmount = Number.isFinite(parsedAmount) && parsedAmount >= 0 ? parsedAmount : 100;
     const assignedUserObjId = duty.assignedUserId._id;
     const payerId = isGuestPayment ? undefined : paidByUserId || assignedUserObjId;
 

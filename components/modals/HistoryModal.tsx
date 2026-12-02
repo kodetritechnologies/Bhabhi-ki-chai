@@ -138,6 +138,10 @@ export default function HistoryModal({
   const [payTotalCount, setPayTotalCount] = useState(0);
   const [payItems, setPayItems] = useState<PaymentItem[]>([]);
   const [memberSummary, setMemberSummary] = useState<MemberSummaryItem[]>([]);
+  const [guestSummary, setGuestSummary] = useState<{ totalPaid: number; totalPending: number }>({
+    totalPaid: 0,
+    totalPending: 0,
+  });
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'pending'>('all');
   const [payLoading, setPayLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -229,6 +233,7 @@ export default function HistoryModal({
         { userId: 'u3', name: 'Sandeep', totalPaid: 270, totalPending: 0, count: 3 },
         { userId: 'u4', name: 'Vikas', totalPaid: 220, totalPending: 110, count: 3 },
       ]);
+      setGuestSummary({ totalPaid: 0, totalPending: 0 });
       return;
     }
 
@@ -243,6 +248,7 @@ export default function HistoryModal({
         setPayTotalCount(json.totalCount || 0);
         setPayTotalPages(json.totalPages || 1);
         setMemberSummary(json.memberSummary || []);
+        setGuestSummary(json.guestSummary || { totalPaid: 0, totalPending: 0 });
       }
     } catch (err) {
       console.error('Payments fetch error:', err);
@@ -387,7 +393,7 @@ export default function HistoryModal({
             </div>
 
             {/* Member-wise Totals Strip */}
-            {memberSummary.length > 0 && (
+            {(memberSummary.length > 0 || guestSummary.totalPaid > 0 || guestSummary.totalPending > 0) && (
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {memberSummary.map((m) => (
                   <span
@@ -398,6 +404,12 @@ export default function HistoryModal({
                     {m.totalPending > 0 ? ` (+₹${m.totalPending} pending)` : ''}
                   </span>
                 ))}
+                {(guestSummary.totalPaid > 0 || guestSummary.totalPending > 0) && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F4B52E]/25 border border-[#F4B52E]/60 text-[#8C4610]">
+                    Guests: ₹{guestSummary.totalPaid}
+                    {guestSummary.totalPending > 0 ? ` (+₹${guestSummary.totalPending} pending)` : ''}
+                  </span>
+                )}
               </div>
             )}
 

@@ -76,8 +76,17 @@ export async function GET(request: Request) {
       string,
       { userId: string; name: string; totalPaid: number; totalPending: number; count: number }
     >();
+    let guestPaid = 0;
+    let guestPending = 0;
     for (const entry of allGroupEntries) {
-      if (entry.guestPayerName) continue; // Keep guest treats separate from member totals
+      if (entry.guestPayerName) {
+        if (entry.paymentStatus === 'pending') {
+          guestPending += entry.amount || 0;
+        } else {
+          guestPaid += entry.amount || 0;
+        }
+        continue;
+      }
       const payer = entry.paidByUserId as unknown as { _id?: { toString(): string }; name?: string } | null;
       const uid = payer?._id?.toString() || 'unknown';
       const name = payer?.name || 'Member';
@@ -97,6 +106,7 @@ export async function GET(request: Request) {
       success: true,
       payments,
       memberSummary: Array.from(summaryMap.values()),
+      guestSummary: { totalPaid: guestPaid, totalPending: guestPending },
       page,
       limit,
       totalCount,
