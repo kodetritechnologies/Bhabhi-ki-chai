@@ -310,16 +310,7 @@ export async function GET(request: Request) {
       ]),
     ]);
 
-    let todayDuty = todayDutyExact;
-    if (!todayDuty) {
-      todayDuty = await DutyAssignment.findOne({
-        groupId: currentGroup._id,
-        dutyDate: { $gte: todayStr },
-      })
-        .sort({ dutyDate: 1 })
-        .populate('assignedUserId', 'name avatar email')
-        .lean();
-    }
+    const todayDuty = todayDutyExact;
 
     let todayEntry = null;
     if (todayDuty && todayDuty.status === 'completed') {
@@ -391,9 +382,9 @@ export async function GET(request: Request) {
       };
     });
 
-    // 9. Upcoming schedule (next 5 days)
+    // 9. Upcoming schedule (next 5 days, excluding today's duty if today is a working day)
     const upcomingSchedule = enrichedCalendarDuties
-      .filter((d) => d.dutyDate >= todayStr && d.dutyDate !== todayDuty?.dutyDate)
+      .filter((d) => d.dutyDate >= todayStr && d.dutyDate !== todayDutyExact?.dutyDate)
       .slice(0, 5);
 
     // 10. Groups card data enriched with pre-aggregated member count and next duty (zero N+1 queries)
@@ -449,6 +440,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
+      todayStr,
       currentUser,
       currentGroup,
       members: groupMembers,

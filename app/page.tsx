@@ -47,6 +47,7 @@ interface ActivityItem {
 }
 
 interface DashboardData {
+  todayStr?: string;
   currentUser?: {
     name: string;
     avatar: string;
@@ -491,9 +492,18 @@ export default function ChaiManagerDashboard() {
                       : todayDuty?.paidByUser?.name
                   }
                   isUserDuty={loggedInUser ? todayDuty?.assignedUserId?._id === loggedInUser._id || todayDuty?.assignedUserId?.name === loggedInUser.name : false}
+                  isOffDay={!todayDuty}
+                  nextDuty={
+                    upcomingSchedule[0]
+                      ? {
+                          date: upcomingSchedule[0].dutyDate,
+                          name: upcomingSchedule[0].assignedUserId?.name || 'Member',
+                        }
+                      : null
+                  }
                   groupName={currentGroup?.name || 'Office Chai Group'}
-                  dutyDateStr={todayDuty?.dutyDate ? `${todayDuty.dutyDate}` : 'Monday, 24 Nov'}
-                  status={todayDuty?.status || 'pending'}
+                  dutyDateStr={todayDuty?.dutyDate ? `${todayDuty.dutyDate}` : data?.todayStr || new Date().toISOString().split('T')[0]}
+                  status={todayDuty ? todayDuty.status || 'pending' : 'off_day'}
                   totalMembers={members.length || 4}
                   lastBill={lastBillAmount}
                   onMarkCompleted={() => setIsCompleteModalOpen(true)}
