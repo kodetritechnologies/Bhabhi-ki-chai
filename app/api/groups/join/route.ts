@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { ChaiGroup } from '@/models/ChaiGroup';
 import { GroupMember } from '@/models/GroupMember';
@@ -71,6 +72,11 @@ export async function POST(request: Request) {
         existingMembership.status = 'active';
         await existingMembership.save();
         await rebalanceUpcomingSchedule(group._id, 30);
+        await invalidateDashboardCache({
+          groupId: group._id?.toString(),
+          userEmail: currentUser.email,
+          includeAdmin: true,
+        });
         return NextResponse.json({
           success: true,
           message: `Aapki '${group.name}' me membership punah active ho gayi!`,
@@ -118,6 +124,12 @@ export async function POST(request: Request) {
       message: `Aap safalta se '${group.name}' me shamil ho gaye hain!`,
       type: 'member_joined',
       read: false,
+    });
+
+    await invalidateDashboardCache({
+      groupId: group._id?.toString(),
+      invalidateAllUsers: true,
+      includeAdmin: true,
     });
 
     return NextResponse.json({

@@ -9,16 +9,17 @@ import { Notification } from '@/models/Notification';
 import { AuditLog } from '@/models/AuditLog';
 import { seedInitialData } from '@/lib/seedData';
 import { formatDateKey, generateScheduleForGroup, getISTTodayDate } from '@/lib/rotationEngine';
+import { getDashboardCacheKey, redisGet, redisSet } from '@/lib/redis';
 
 function buildDemoDashboardData(requestedGroupId?: string | null) {
   const now = getISTTodayDate();
   const todayStr = formatDateKey(now);
 
   const demoMembers = [
-    { userId: { _id: 'demo-u1', name: 'Rahul', avatar: '/images/default-avatar.png', email: 'rahul@example.com' }, color: '#4B7BEC', role: 'admin' },
-    { userId: { _id: 'demo-u2', name: 'Amit', avatar: '/images/default-avatar.png', email: 'amit@example.com' }, color: '#73984E', role: 'member' },
-    { userId: { _id: 'demo-u3', name: 'Sandeep', avatar: '/images/default-avatar.png', email: 'sandeep@example.com' }, color: '#E84393', role: 'member' },
-    { userId: { _id: 'demo-u4', name: 'Vikas', avatar: '/images/default-avatar.png', email: 'vikas@example.com' }, color: '#FA8231', role: 'member' },
+    { userId: { _id: 'demo-u1', name: 'Rahul', avatar: '/images/default-avatar.webp', email: 'rahul@example.com' }, color: '#4B7BEC', role: 'admin' },
+    { userId: { _id: 'demo-u2', name: 'Amit', avatar: '/images/default-avatar.webp', email: 'amit@example.com' }, color: '#73984E', role: 'member' },
+    { userId: { _id: 'demo-u3', name: 'Sandeep', avatar: '/images/default-avatar.webp', email: 'sandeep@example.com' }, color: '#E84393', role: 'member' },
+    { userId: { _id: 'demo-u4', name: 'Vikas', avatar: '/images/default-avatar.webp', email: 'vikas@example.com' }, color: '#FA8231', role: 'member' },
   ];
 
   const demoGroups = [
@@ -32,7 +33,7 @@ function buildDemoDashboardData(requestedGroupId?: string | null) {
       memberCount: 4,
       workingDaysCount: 6,
       workingDays: [1, 2, 3, 4, 5, 6],
-      bannerImage: '/images/golden-hour-tapri.jpg',
+      bannerImage: '/images/golden-hour-tapri.webp',
       inviteCode: 'CHAI-OFFICE-99',
       nextDuty: { date: todayStr, assignedTo: 'Rahul', isUser: false },
     },
@@ -46,7 +47,7 @@ function buildDemoDashboardData(requestedGroupId?: string | null) {
       memberCount: 4,
       workingDaysCount: 7,
       workingDays: [0, 1, 2, 3, 4, 5, 6],
-      bannerImage: '/images/doston-ki-chai-banner.jpg',
+      bannerImage: '/images/doston-ki-chai-banner.webp',
       inviteCode: 'CHAI-DOST-77',
       nextDuty: { date: todayStr, assignedTo: 'Amit', isUser: false },
     },
@@ -60,7 +61,7 @@ function buildDemoDashboardData(requestedGroupId?: string | null) {
       memberCount: 4,
       workingDaysCount: 2,
       workingDays: [0, 6],
-      bannerImage: '/images/cozy-tea-stall.jpg',
+      bannerImage: '/images/cozy-tea-stall.webp',
       inviteCode: 'CHAI-WKND-22',
       nextDuty: { date: todayStr, assignedTo: 'Sandeep', isUser: false },
     },
@@ -87,7 +88,7 @@ function buildDemoDashboardData(requestedGroupId?: string | null) {
 
   return {
     success: true,
-    currentUser: { _id: 'demo-guest', name: 'Rahul', email: '', avatar: '/images/default-avatar.png' },
+    currentUser: { _id: 'demo-guest', name: 'Rahul', email: '', avatar: '/images/default-avatar.webp' },
     currentGroup,
     members: demoMembers,
     todayDuty,
@@ -131,6 +132,14 @@ export async function GET(request: Request) {
     // When logged out (no userEmail), never return real DB user/group data — return static demo data
     if (!requestedUserEmail || !requestedUserEmail.trim()) {
       return NextResponse.json(buildDemoDashboardData(requestedGroupId));
+    }
+
+    const cacheKey = getDashboardCacheKey(requestedUserEmail, requestedGroupId);
+    const cachedPayload = await redisGet<Record<string, unknown>>(cacheKey);
+    if (cachedPayload) {
+      return NextResponse.json(cachedPayload, {
+        headers: { 'X-Cache': 'HIT' },
+      });
     }
 
     await connectToDatabase();
@@ -438,7 +447,7 @@ export async function GET(request: Request) {
 
     const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       todayStr,
       currentUser,
@@ -458,6 +467,12 @@ export async function GET(request: Request) {
       recentActivity,
       notifications,
       unreadNotificationsCount,
+    };
+
+    await redisSet(cacheKey, payload, 90);
+
+    return NextResponse.json(payload, {
+      headers: { 'X-Cache': 'MISS' },
     });
   } catch (error: unknown) {
     const err = error as Error;

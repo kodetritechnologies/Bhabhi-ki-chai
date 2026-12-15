@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { ChaiEntry } from '@/models/ChaiEntry';
 
@@ -140,6 +141,10 @@ export async function PATCH(request: Request) {
     if (!updated) {
       return NextResponse.json({ success: false, error: 'Payment entry nahi mili' }, { status: 404 });
     }
+
+    await invalidateDashboardCache({
+      groupId: updated.groupId?.toString(),
+    });
 
     return NextResponse.json({ success: true, entry: updated });
   } catch (error: unknown) {

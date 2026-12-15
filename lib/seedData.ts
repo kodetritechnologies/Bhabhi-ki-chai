@@ -36,7 +36,7 @@ export async function seedInitialData(force = false) {
     {
       name: 'Rahul',
       email: 'rahul@example.com',
-      avatar: '/images/default-avatar.png',
+      avatar: '/images/default-avatar.webp',
       timezone: 'Asia/Kolkata',
     },
     {
@@ -82,7 +82,7 @@ export async function seedInitialData(force = false) {
   const adminUser = await User.create({
     name: 'Tapri Admin',
     email: adminEmail,
-    avatar: '/images/default-avatar.png',
+    avatar: '/images/default-avatar.webp',
     timezone: 'Asia/Kolkata',
   });
 

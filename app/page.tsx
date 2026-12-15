@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import Sidebar from '@/components/Sidebar';
 import TapriHeader from '@/components/TapriHeader';
 import MetricsRow from '@/components/MetricsRow';
@@ -10,14 +11,14 @@ import MyGroupsSection from '@/components/MyGroupsSection';
 import { RecentActivityCard, NotificationsCard } from '@/components/RecentActivitySection';
 import FooterRibbon from '@/components/FooterRibbon';
 import MobileBottomNav from '@/components/MobileBottomNav';
-
-import CompleteDutyModal from '@/components/modals/CompleteDutyModal';
-import CreateGroupModal from '@/components/modals/CreateGroupModal';
-import EditGroupModal from '@/components/modals/EditGroupModal';
-import SwapDutyModal from '@/components/modals/SwapDutyModal';
-import HistoryModal from '@/components/modals/HistoryModal';
-import CustomerAuthModal from '@/components/modals/CustomerAuthModal';
 import GuestWelcomeView from '@/components/landing/GuestWelcomeView';
+
+const CompleteDutyModal = dynamic(() => import('@/components/modals/CompleteDutyModal'), { ssr: false });
+const CreateGroupModal = dynamic(() => import('@/components/modals/CreateGroupModal'), { ssr: false });
+const EditGroupModal = dynamic(() => import('@/components/modals/EditGroupModal'), { ssr: false });
+const SwapDutyModal = dynamic(() => import('@/components/modals/SwapDutyModal'), { ssr: false });
+const HistoryModal = dynamic(() => import('@/components/modals/HistoryModal'), { ssr: false });
+const CustomerAuthModal = dynamic(() => import('@/components/modals/CustomerAuthModal'), { ssr: false });
 
 interface DutyItem {
   _id: string;
@@ -202,6 +203,12 @@ export default function ChaiManagerDashboard() {
         const url = savedUser
           ? `/api/dashboard?userEmail=${encodeURIComponent(savedUser.email)}`
           : '/api/dashboard';
+
+        // Don't block guest users behind a full-screen loader while demo data fetches
+        if (!savedUser && !ignore) {
+          setLoading(false);
+        }
+
         const res = await fetch(url);
         const json = await res.json();
         if (!ignore && json.success) {
@@ -333,7 +340,7 @@ export default function ChaiManagerDashboard() {
       <div className="fixed inset-0 z-50 bg-[#FBF5E8] flex flex-col items-center justify-center space-y-4 overflow-hidden select-none">
         <div className="relative w-24 h-24 rounded-full overflow-hidden shadow-2xl border-2 border-[#F4B52E] bg-[#2E1408] animate-pulse">
           <img
-            src="/images/chai-pe-charcha-badge.png"
+            src="/images/chai-pe-charcha-badge.webp"
             alt="Chai Pe Charcha"
             className="w-full h-full object-contain"
           />
@@ -598,15 +605,17 @@ export default function ChaiManagerDashboard() {
         />
       )}
 
-      {/* 4. MODALS */}
-      <CustomerAuthModal
-        isOpen={isCustomerModalOpen}
-        onClose={() => setIsCustomerModalOpen(false)}
-        onSuccess={handleLoginSuccess}
-        initialMode={customerModalMode}
-      />
+      {/* 4. MODALS (Lazy-loaded only when opened) */}
+      {isCustomerModalOpen && (
+        <CustomerAuthModal
+          isOpen={isCustomerModalOpen}
+          onClose={() => setIsCustomerModalOpen(false)}
+          onSuccess={handleLoginSuccess}
+          initialMode={customerModalMode}
+        />
+      )}
 
-      {todayDuty && (
+      {todayDuty && isCompleteModalOpen && (
         <CompleteDutyModal
           isOpen={isCompleteModalOpen}
           onClose={() => setIsCompleteModalOpen(false)}
@@ -616,42 +625,50 @@ export default function ChaiManagerDashboard() {
         />
       )}
 
-      <CreateGroupModal
-        isOpen={isCreateGroupModalOpen}
-        onClose={() => setIsCreateGroupModalOpen(false)}
-        onSuccess={(newId) => handleSelectGroup(newId)}
-        userEmail={loggedInUser?.email}
-        initialTab={createGroupInitialTab}
-      />
+      {isCreateGroupModalOpen && (
+        <CreateGroupModal
+          isOpen={isCreateGroupModalOpen}
+          onClose={() => setIsCreateGroupModalOpen(false)}
+          onSuccess={(newId) => handleSelectGroup(newId)}
+          userEmail={loggedInUser?.email}
+          initialTab={createGroupInitialTab}
+        />
+      )}
 
-      <EditGroupModal
-        groupId={editingGroupId}
-        isOpen={!!editingGroupId}
-        onClose={() => setEditingGroupId(null)}
-        onSuccess={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
-        userEmail={loggedInUser?.email}
-      />
+      {editingGroupId && (
+        <EditGroupModal
+          groupId={editingGroupId}
+          isOpen={!!editingGroupId}
+          onClose={() => setEditingGroupId(null)}
+          onSuccess={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
+          userEmail={loggedInUser?.email}
+        />
+      )}
 
-      <SwapDutyModal
-        isOpen={isSwapModalOpen}
-        onClose={() => setIsSwapModalOpen(false)}
-        upcomingDuties={calendarDuties.filter((d) => d.status !== 'completed')}
-        todayDutyId={todayDuty?._id}
-        onSuccess={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
-      />
+      {isSwapModalOpen && (
+        <SwapDutyModal
+          isOpen={isSwapModalOpen}
+          onClose={() => setIsSwapModalOpen(false)}
+          upcomingDuties={calendarDuties.filter((d) => d.status !== 'completed')}
+          todayDutyId={todayDuty?._id}
+          onSuccess={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
+        />
+      )}
 
-      <HistoryModal
-        isOpen={isHistoryModalOpen}
-        onClose={() => {
-          setIsHistoryModalOpen(false);
-          setActiveTab('dashboard');
-        }}
-        groupId={currentGroup?._id}
-        activities={recentActivity}
-        totalExpenses={stats.totalExpenses}
-        totalChaiDays={stats.chaiDaysThisMonth}
-        onPaymentUpdated={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
-      />
+      {isHistoryModalOpen && (
+        <HistoryModal
+          isOpen={isHistoryModalOpen}
+          onClose={() => {
+            setIsHistoryModalOpen(false);
+            setActiveTab('dashboard');
+          }}
+          groupId={currentGroup?._id}
+          activities={recentActivity}
+          totalExpenses={stats.totalExpenses}
+          totalChaiDays={stats.chaiDaysThisMonth}
+          onPaymentUpdated={() => fetchDashboardData(selectedGroupId, loggedInUser?.email)}
+        />
+      )}
 
       {/* My Groups Modal */}
       {isGroupsModalOpen && (

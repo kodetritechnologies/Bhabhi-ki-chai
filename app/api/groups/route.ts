@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { ChaiGroup } from '@/models/ChaiGroup';
 import { GroupMember } from '@/models/GroupMember';
@@ -10,10 +11,10 @@ import { Notification } from '@/models/Notification';
 import { generateScheduleForGroup, formatDateKeyIST } from '@/lib/rotationEngine';
 
 const BANNER_PRESETS = [
-  '/images/golden-hour-tapri.jpg',
-  '/images/doston-ki-chai-banner.jpg',
-  '/images/cozy-tea-stall.jpg',
-  '/images/chai-lovers-banner.jpg',
+  '/images/golden-hour-tapri.webp',
+  '/images/doston-ki-chai-banner.webp',
+  '/images/cozy-tea-stall.webp',
+  '/images/chai-lovers-banner.webp',
 ];
 
 const MEMBER_COLORS = ['#3B82F6', '#10B981', '#EC4899', '#F97316', '#8B5CF6', '#EAB308'];
@@ -205,7 +206,7 @@ export async function POST(request: Request) {
         memberUser = await User.create({
           name: autoName,
           email: emailItem,
-          avatar: '/images/default-avatar.png',
+          avatar: '/images/default-avatar.webp',
         });
       }
 
@@ -240,6 +241,11 @@ export async function POST(request: Request) {
       message: `'${newGroup.name}' group safalta se create ho gaya hai. Invite code: ${inviteCode}`,
       type: 'member_joined',
       read: false,
+    });
+
+    await invalidateDashboardCache({
+      invalidateAllUsers: true,
+      includeAdmin: true,
     });
 
     return NextResponse.json({
@@ -313,6 +319,12 @@ export async function DELETE(request: Request) {
       Notification.deleteMany({ groupId: group._id }),
       ChaiGroup.findByIdAndDelete(group._id),
     ]);
+
+    await invalidateDashboardCache({
+      groupId: group._id?.toString(),
+      invalidateAllUsers: true,
+      includeAdmin: true,
+    });
 
     return NextResponse.json({
       success: true,

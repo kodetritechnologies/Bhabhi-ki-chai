@@ -8,10 +8,7 @@
 }
 
 :root {
-  --font-kalam: 'Kalam', cursive, sans-serif;
-  --font-hand: 'Patrick Hand', cursive, sans-serif;
-  --font-outfit: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-number: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-number: var(--font-outfit), 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --chai-brown: #4A2412;
   --coffee: #6B3D24;

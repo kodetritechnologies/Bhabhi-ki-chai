@@ -78,10 +78,10 @@ interface AdminNotification {
 }
 
 const BANNER_OPTIONS = [
-  { id: 'b1', label: 'Golden Hour Tapri', url: '/images/golden-hour-tapri.jpg' },
-  { id: 'b2', label: 'Doston Ki Chai', url: '/images/doston-ki-chai-banner.jpg' },
-  { id: 'b3', label: 'Cozy Tea Stall', url: '/images/cozy-tea-stall.jpg' },
-  { id: 'b4', label: 'Chai Lovers', url: '/images/chai-lovers-banner.jpg' },
+  { id: 'b1', label: 'Golden Hour Tapri', url: '/images/golden-hour-tapri.webp' },
+  { id: 'b2', label: 'Doston Ki Chai', url: '/images/doston-ki-chai-banner.webp' },
+  { id: 'b3', label: 'Cozy Tea Stall', url: '/images/cozy-tea-stall.webp' },
+  { id: 'b4', label: 'Chai Lovers', url: '/images/chai-lovers-banner.webp' },
 ];
 
 const WEEKDAY_LABELS = [
@@ -446,7 +446,7 @@ export default function AdminPanelPage() {
       <div className="min-h-screen bg-[#FBE5CC] flex flex-col items-center justify-center gap-3">
         <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[#F4B52E] bg-[#2E1408] shadow-xl animate-pulse">
           <img
-            src="/images/chai-pe-charcha-badge.png"
+            src="/images/chai-pe-charcha-badge.webp"
             alt="Chai Pe Charcha"
             className="w-full h-full object-contain"
           />
@@ -464,7 +464,7 @@ export default function AdminPanelPage() {
           <div className="flex flex-col items-center text-center mb-6">
             <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-[#F4B52E] bg-[#2E1408] shadow-md mb-3">
               <img
-                src="/images/chai-pe-charcha-badge.png"
+                src="/images/chai-pe-charcha-badge.webp"
                 alt="Admin Tapri"
                 className="w-full h-full object-contain"
               />
@@ -613,7 +613,7 @@ export default function AdminPanelPage() {
           <div className="flex items-center gap-2.5 px-2 pb-3 border-b border-[#4A2813]">
             <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#F4B52E] bg-[#2E1408] shrink-0">
               <img
-                src="/images/chai-pe-charcha-badge.png"
+                src="/images/chai-pe-charcha-badge.webp"
                 alt="Admin"
                 className="w-full h-full object-contain"
               />
@@ -679,7 +679,7 @@ export default function AdminPanelPage() {
         <div className="relative w-full h-[270px] shrink-0 mt-auto flex flex-col justify-end overflow-hidden">
           <div className="absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-[#361D0D] via-[#361D0D]/40 to-transparent z-10 pointer-events-none" />
           <img
-            src="/images/Chai%20Pe%20Charcha%20at%20Golden%20Hour.png"
+            src="/images/Chai%20Pe%20Charcha%20at%20Golden%20Hour.webp"
             alt="Chai Pe Charcha"
             className="absolute inset-0 w-full h-full object-cover object-[center_12%] pointer-events-none select-none"
           />

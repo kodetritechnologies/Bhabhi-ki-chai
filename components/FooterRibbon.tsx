@@ -35,8 +35,10 @@ export default function FooterRibbon({ hasBottomNav = false }: { hasBottomNav?: 
       {/* 1. Mobile Banner: Proportionally Designed for Mobile Screens */}
       <div className="block sm:hidden w-full relative z-10 leading-none">
         <img
-          src="/images/Chai%20Doston%20Ke%20Saath%20Banner.png"
+          src="/images/Chai%20Doston%20Ke%20Saath%20Banner.webp"
           alt="Chai Doston Ke Saath Banner"
+          loading="lazy"
+          decoding="async"
           className="w-full h-auto block object-contain pointer-events-none"
         />
       </div>
@@ -44,8 +46,10 @@ export default function FooterRibbon({ hasBottomNav = false }: { hasBottomNav?: 
       {/* 2. Desktop & Tablet Panoramic Banner (Full Wide Aspect Ratio) */}
       <div className="hidden sm:block w-full relative z-10 leading-none">
         <img
-          src="/images/Chai%20Lovers%E2%80%99%20Parchment%20Banner.png"
+          src="/images/Chai%20Lovers%E2%80%99%20Parchment%20Banner.webp"
           alt="Chai Lovers’ Parchment Banner"
+          loading="lazy"
+          decoding="async"
           className="w-full h-auto block object-cover object-bottom pointer-events-none"
         />
       </div>

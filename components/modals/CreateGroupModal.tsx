@@ -52,22 +52,22 @@ const BANNER_OPTIONS = [
   {
     id: 'b1',
     label: 'Golden Hour Tapri',
-    url: '/images/golden-hour-tapri.jpg',
+    url: '/images/golden-hour-tapri.webp',
   },
   {
     id: 'b2',
     label: 'Doston Ki Chai',
-    url: '/images/doston-ki-chai-banner.jpg',
+    url: '/images/doston-ki-chai-banner.webp',
   },
   {
     id: 'b3',
     label: 'Cozy Tea Stall',
-    url: '/images/cozy-tea-stall.jpg',
+    url: '/images/cozy-tea-stall.webp',
   },
   {
     id: 'b4',
     label: 'Chai Lovers',
-    url: '/images/chai-lovers-banner.jpg',
+    url: '/images/chai-lovers-banner.webp',
   },
 ];
 

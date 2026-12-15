@@ -72,7 +72,7 @@ export async function POST(request: Request) {
         _id: user._id,
         name: user.name,
         email: user.email,
-        avatar: user.avatar || '/images/default-avatar.png',
+        avatar: user.avatar || '/images/default-avatar.webp',
       },
     });
   } catch (err: unknown) {

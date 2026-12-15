@@ -97,7 +97,7 @@ export default function Sidebar({
         <div className="absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-[#361D0D] via-[#361D0D]/40 to-transparent z-10 pointer-events-none" />
 
         <Image
-          src="/images/Chai Pe Charcha at Golden Hour.png"
+          src="/images/Chai Pe Charcha at Golden Hour.webp"
           alt="Chai Pe Charcha at Golden Hour"
           fill
           sizes="260px"

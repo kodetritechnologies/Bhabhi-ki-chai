@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { Notification } from '@/models/Notification';
 import { User } from '@/models/User';
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
     } else if (notificationId) {
       await Notification.findByIdAndUpdate(notificationId, { read: true });
     }
+
+    await invalidateDashboardCache({
+      userEmail: user?.email || cleanEmail || 'rahul@example.com',
+    });
 
     return NextResponse.json({ success: true, message: 'Updated notifications' });
   } catch (error: unknown) {

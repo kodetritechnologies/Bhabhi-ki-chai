@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       email: cleanEmail,
       otpCode,
       otpExpiresAt,
-      avatar: '/images/default-avatar.png',
+      avatar: '/images/default-avatar.webp',
       notificationPreferences: {
         inApp: true,
         browserPush: true,

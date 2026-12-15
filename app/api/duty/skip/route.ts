@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { DutyAssignment } from '@/models/DutyAssignment';
 import { GroupMember } from '@/models/GroupMember';
@@ -100,6 +101,10 @@ export async function POST(request: Request) {
         ]);
       }
 
+      await invalidateDashboardCache({
+        groupId: duty.groupId?.toString(),
+      });
+
       return NextResponse.json({
         success: true,
         message: `${prevUserName} ki duty skip hui aur ${nextUserName} (${nextDifferentDuty.dutyDate}) ke saath auto-swap ho gayi.`,
@@ -135,6 +140,10 @@ export async function POST(request: Request) {
       entityType: 'DutyAssignment',
       entityId: duty._id.toString(),
       reason: `Turn skipped on ${duty.dutyDate} (${reason}). Reassigned to next in queue.`,
+    });
+
+    await invalidateDashboardCache({
+      groupId: duty.groupId?.toString(),
     });
 
     return NextResponse.json({

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { DutyAssignment } from '@/models/DutyAssignment';
 import { ChaiGroup } from '@/models/ChaiGroup';
@@ -144,6 +145,10 @@ export async function POST(request: Request) {
       entityType: 'DutyAssignment',
       entityId: duty._id.toString(),
       reason: `${duty.dutyDate} ko Holiday mark kiya gaya. ${prevName} ki baari next working day par shift ho gayi.`,
+    });
+
+    await invalidateDashboardCache({
+      groupId: group._id?.toString(),
     });
 
     return NextResponse.json({

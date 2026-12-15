@@ -51,5 +51,7 @@ const ChaiEntrySchema = new Schema<IChaiEntry>(
   { timestamps: true }
 );
 
+ChaiEntrySchema.index({ groupId: 1, dutyDate: -1 });
+
 export const ChaiEntry: Model<IChaiEntry> =
   mongoose.models.ChaiEntry || mongoose.model<IChaiEntry>('ChaiEntry', ChaiEntrySchema);

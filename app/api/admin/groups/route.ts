@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { getAdminSession } from '@/lib/adminAuth';
 import { User } from '@/models/User';
@@ -11,10 +12,10 @@ import { Notification } from '@/models/Notification';
 import { generateScheduleForGroup } from '@/lib/rotationEngine';
 
 const BANNER_PRESETS = [
-  '/images/golden-hour-tapri.jpg',
-  '/images/doston-ki-chai-banner.jpg',
-  '/images/cozy-tea-stall.jpg',
-  '/images/chai-lovers-banner.jpg',
+  '/images/golden-hour-tapri.webp',
+  '/images/doston-ki-chai-banner.webp',
+  '/images/cozy-tea-stall.webp',
+  '/images/chai-lovers-banner.webp',
 ];
 
 export async function POST(request: Request) {
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
       adminUser = await User.create({
         name: 'Tapri Admin',
         email: session.email,
-        avatar: '/images/default-avatar.png',
+        avatar: '/images/default-avatar.webp',
       });
     }
 
@@ -93,6 +94,11 @@ export async function POST(request: Request) {
       reason: `Admin ne ${isDefault ? 'default ' : ''}group '${newGroup.name}' create kiya. Code: ${inviteCode}`,
     });
 
+    await invalidateDashboardCache({
+      invalidateAllUsers: true,
+      includeAdmin: true,
+    });
+
     return NextResponse.json({
       success: true,
       message: `${isDefault ? 'Default' : ''} Group '${newGroup.name}' create ho gaya!`,
@@ -133,6 +139,12 @@ export async function DELETE(request: Request) {
       Notification.deleteMany({ groupId: group._id }),
       ChaiGroup.findByIdAndDelete(group._id),
     ]);
+
+    await invalidateDashboardCache({
+      groupId: group._id?.toString(),
+      invalidateAllUsers: true,
+      includeAdmin: true,
+    });
 
     return NextResponse.json({
       success: true,

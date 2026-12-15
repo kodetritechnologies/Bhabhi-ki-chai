@@ -292,7 +292,7 @@ export default function TodayDutyCard({
           <div className="shrink-0 flex items-end justify-center relative select-none pointer-events-none -mr-1 sm:-mr-2 -mb-1">
             <div className="relative w-32 h-44 xs:w-36 xs:h-48 sm:w-44 sm:h-56 lg:w-48 lg:h-60">
               <Image
-                src="/images/Radiant Glass of Chai.png"
+                src="/images/Radiant Glass of Chai.webp"
                 alt="Radiant Glass of Chai"
                 fill
                 sizes="(max-width: 640px) 144px, 192px"

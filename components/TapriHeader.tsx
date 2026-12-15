@@ -49,7 +49,7 @@ interface TapriHeaderProps {
 }
 
 export default function TapriHeader({
-  currentUser = { name: 'Rahul', avatar: '/images/default-avatar.png', email: 'rahul@example.com' },
+  currentUser = { name: 'Rahul', avatar: '/images/default-avatar.webp', email: 'rahul@example.com' },
   currentGroup,
   groups = [],
   notifications = [],
@@ -66,7 +66,7 @@ export default function TapriHeader({
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const avatarSrc = currentUser?.avatar || '/images/default-avatar.png';
+  const avatarSrc = currentUser?.avatar || '/images/default-avatar.webp';
   const isAnyMenuOpen = showGroupMenu || showNotifMenu || showUserMenu;
 
   const renderProfileDropdown = () => (
@@ -270,6 +270,8 @@ export default function TapriHeader({
           <img
             src="/images/Bhabhi%20Ki%20Chai_%20Cozy%20Tea%20Stall%20Banner.webp"
             alt="Bhabhi Ki Chai - Cozy Tea Stall Banner"
+            fetchPriority="high"
+            decoding="async"
             className="w-full h-full object-cover object-center pointer-events-none select-none"
           />
 
@@ -280,8 +282,9 @@ export default function TapriHeader({
         {/* 1. Mobile View: Real Authentic Torn-Edge Banner (Derived from Vintage Torn-Edge Parchment Banner, perfectly blended) */}
         <div className="block sm:hidden absolute -bottom-[1px] left-0 right-0 w-full pointer-events-none select-none z-10 leading-none overflow-hidden">
           <img
-            src="/images/Vintage%20Torn-Edge%20Parchment%20Banner.mobile.png"
+            src="/images/Vintage%20Torn-Edge%20Parchment%20Banner.mobile.webp"
             alt="Vintage Torn-Edge Parchment Banner"
+            decoding="async"
             className="w-full h-11 object-cover object-top block pointer-events-none"
           />
         </div>
@@ -289,8 +292,9 @@ export default function TapriHeader({
         {/* 2. Desktop & Tablet View: 100% Original Exact Code & Styling (Unchanged) */}
         <div className="hidden sm:block absolute sm:-bottom-12 lg:-bottom-16 left-0 right-0 w-full pointer-events-none select-none z-10 leading-none">
           <img
-            src="/images/Vintage%20Torn-Edge%20Parchment%20Banner.png"
+            src="/images/Vintage%20Torn-Edge%20Parchment%20Banner.webp"
             alt="Vintage Torn-Edge Parchment Banner"
+            decoding="async"
             className="w-full h-auto block pointer-events-none"
           />
         </div>

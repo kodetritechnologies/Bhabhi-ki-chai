@@ -26,6 +26,8 @@ const GroupMemberSchema = new Schema<IGroupMember>(
 );
 
 GroupMemberSchema.index({ groupId: 1, userId: 1 }, { unique: true });
+GroupMemberSchema.index({ userId: 1, status: 1 });
+GroupMemberSchema.index({ groupId: 1, status: 1, rotationPosition: 1 });
 
 export const GroupMember: Model<IGroupMember> =
   mongoose.models.GroupMember || mongoose.model<IGroupMember>('GroupMember', GroupMemberSchema);

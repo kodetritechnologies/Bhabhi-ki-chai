@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { DutyAssignment } from '@/models/DutyAssignment';
 import { ChaiEntry } from '@/models/ChaiEntry';
@@ -175,6 +176,11 @@ export async function POST(request: Request) {
       message: `₹${billAmount} (${payerName}) added for ${duty.dutyDate}.`,
       read: false,
       timeAgoText: 'just now',
+    });
+
+    await invalidateDashboardCache({
+      groupId: duty.groupId?.toString(),
+      includeAdmin: true,
     });
 
     return NextResponse.json({

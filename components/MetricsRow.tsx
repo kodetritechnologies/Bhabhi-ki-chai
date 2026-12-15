@@ -142,7 +142,7 @@ export default function MetricsRow({
       {/* Prominent Sepia Cottage Beneath a Shaded Tree (Larger & Exactly Styled) */}
       <div className="hidden lg:flex items-end justify-center absolute -right-1 sm:-right-2 xl:right-0 -bottom-2 sm:-bottom-3 xl:-bottom-4 w-36 sm:w-44 xl:w-52 2xl:w-60 pointer-events-none select-none z-10">
         <Image
-          src="/images/Sepia Cottage Beneath a Shaded Tree.png"
+          src="/images/Sepia Cottage Beneath a Shaded Tree.webp"
           alt="Sepia Cottage Beneath a Shaded Tree"
           width={240}
           height={145}

@@ -8,6 +8,7 @@ import { DutyAssignment } from '@/models/DutyAssignment';
 import { ChaiEntry } from '@/models/ChaiEntry';
 import { AuditLog } from '@/models/AuditLog';
 import { Notification } from '@/models/Notification';
+import { ADMIN_DASHBOARD_CACHE_KEY, redisGet, redisSet } from '@/lib/redis';
 
 const DEFAULT_INVITE_CODES = ['CHAI-OFFICE-99', 'CHAI-DOST-77', 'CHAI-WKND-22'];
 
@@ -17,6 +18,11 @@ export async function GET() {
     const session = await getAdminSession();
     if (!session) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const cached = await redisGet<Record<string, unknown>>(ADMIN_DASHBOARD_CACHE_KEY);
+    if (cached) {
+      return NextResponse.json(cached, { headers: { 'X-Cache': 'HIT' } });
     }
 
     await connectToDatabase();
@@ -89,7 +95,7 @@ export async function GET() {
     const totalExpenses = allEntries.reduce((sum, entry) => sum + (entry.amount || 0), 0);
     const defaultGroupsCount = enrichedGroups.filter((g) => g.isDefault).length;
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       admin: session,
       stats: {
@@ -104,7 +110,11 @@ export async function GET() {
       groups: enrichedGroups,
       recentActivities,
       recentNotifications,
-    });
+    };
+
+    await redisSet(ADMIN_DASHBOARD_CACHE_KEY, payload, 60);
+
+    return NextResponse.json(payload, { headers: { 'X-Cache': 'MISS' } });
   } catch (error: unknown) {
     const err = error as Error;
     console.error('Admin dashboard error:', err);

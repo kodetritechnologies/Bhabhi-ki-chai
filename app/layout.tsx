@@ -1,5 +1,27 @@
 import type { Metadata, Viewport } from "next";
+import { Kalam, Outfit, Patrick_Hand } from "next/font/google";
 import "./globals.css";
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+
+const kalam = Kalam({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-kalam",
+  display: "swap",
+});
+
+const patrickHand = Patrick_Hand({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-hand",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Chai Pe Charcha - Chai ki zimmedari, ab tension nahi!",
@@ -27,19 +49,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html
+      lang="en"
+      className={`h-full antialiased ${outfit.variable} ${kalam.variable} ${patrickHand.variable}`}
+    >
       <head>
         <link rel="icon" href="/favicon.ico?v=chai-cup" type="image/x-icon" sizes="any" />
         <link rel="icon" href="/icon.svg?v=chai-cup" type="image/svg+xml" />
         <link rel="icon" href="/icon.png?v=chai-cup" type="image/png" sizes="192x192" />
         <link rel="shortcut icon" href="/favicon.ico?v=chai-cup" type="image/x-icon" />
         <link rel="apple-touch-icon" href="/icon.png?v=chai-cup" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Outfit:wght@300;400;500;600;700;800&family=Patrick+Hand&family=Poppins:wght@700;800;900&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body className="min-h-full flex flex-col font-sans bg-[#FBF5E8] text-[#2B211B] antialiased selection:bg-[#F4B52E]/30 selection:text-[#4A2412]">
         {children}

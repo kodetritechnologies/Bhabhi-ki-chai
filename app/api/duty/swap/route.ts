@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { DutyAssignment } from '@/models/DutyAssignment';
 import { AuditLog } from '@/models/AuditLog';
@@ -47,6 +48,10 @@ export async function POST(request: Request) {
       entityType: 'DutyAssignment',
       entityId: `${duty1._id}_${duty2._id}`,
       reason: `Swapped duties between ${duty1.dutyDate} and ${duty2.dutyDate} (${reason})`,
+    });
+
+    await invalidateDashboardCache({
+      groupId: duty1.groupId?.toString(),
     });
 
     return NextResponse.json({

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { invalidateDashboardCache } from '@/lib/redis';
 import { connectToDatabase } from '@/lib/db';
 import { ChaiGroup } from '@/models/ChaiGroup';
 import { GroupMember } from '@/models/GroupMember';
@@ -64,7 +65,7 @@ export async function GET(
           userId: u?._id?.toString() || '',
           name: u?.name || 'Member',
           email: u?.email || '',
-          avatar: u?.avatar || '/images/default-avatar.png',
+          avatar: u?.avatar || '/images/default-avatar.webp',
           role: m.role,
           isCreator: group.createdBy?.toString() === u?._id?.toString(),
         };
@@ -175,7 +176,7 @@ export async function PATCH(
           memberUser = await User.create({
             name: autoName,
             email: cleanEmail,
-            avatar: '/images/default-avatar.png',
+            avatar: '/images/default-avatar.webp',
           });
         }
 
@@ -249,6 +250,12 @@ export async function PATCH(
       entityType: 'ChaiGroup',
       entityId: group._id.toString(),
       reason: `${actorUser.name} ne '${group.name}' group update kiya (+${addedCount} added, -${removedIds.length} removed).`,
+    });
+
+    await invalidateDashboardCache({
+      groupId: group._id?.toString(),
+      invalidateAllUsers: true,
+      includeAdmin: true,
     });
 
     return NextResponse.json({
